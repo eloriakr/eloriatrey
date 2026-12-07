@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendrier — Éloria</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--creme); }
+    .admin { max-width: 980px; margin: 0 auto; padding: 2rem 1.2rem 4rem; }
+    .admin h1 { color: var(--vert); font-size: 2.4rem; margin: 0 0 .2em; }
+    .a-carte { background: #fff; border-radius: var(--rayon); padding: 1.4rem; box-shadow: 0 2px 12px rgba(0,0,0,.05); margin-bottom: 1.4rem; }
+    .a-connexion { max-width: 380px; margin: 4rem auto; text-align: center; }
+    .a-connexion input { width: 100%; padding: .8em 1em; border: 1px solid var(--sable); border-radius: 8px; font: inherit; margin: .8em 0; }
+    .a-barre { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .a-nav-mois { display: flex; align-items: center; gap: .6rem; }
+    .a-nav-mois button { border: 1px solid var(--sable); background: #fff; border-radius: 999px; width: 2.4rem; height: 2.4rem; cursor: pointer; font-size: 1.1rem; color: var(--vert); }
+    .a-mois-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.4rem; }
+    .a-mois h3 { font-size: 1.3rem; margin: 0 0 .5rem; text-transform: capitalize; }
+    .a-jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .a-jours .a-entete { font-size: .7rem; text-transform: uppercase; color: var(--gris); text-align: center; padding-bottom: 2px; }
+    .a-jour { position: relative; aspect-ratio: 1; border: 1px solid var(--sable); background: #fff; border-radius: 6px; cursor: pointer; font: inherit; font-size: .9rem; color: var(--texte); padding: 0; }
+    .a-jour:hover { border-color: var(--vert); }
+    .a-jour.a-bloque { background: var(--rouge); border-color: var(--rouge); color: #fff; text-decoration: line-through; }
+    .a-jour.a-passe { opacity: .35; cursor: default; }
+    .a-jour.a-paye::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--or); }
+    .a-jour.a-selection { outline: 2px solid var(--vert); outline-offset: 1px; }
+    .a-legende { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .85rem; color: var(--gris); margin-top: 1rem; }
+    .a-legende i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: .35em; border: 1px solid var(--sable); }
+    .a-statut { font-size: .9rem; color: var(--gris); min-height: 1.4em; }
+    .a-statut.erreur { color: var(--rouge); }
+    .a-aide { font-size: .92rem; color: var(--gris); margin: .3rem 0 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: .55em .4em; border-bottom: 1px solid var(--sable); }
+    th { font-weight: 600; color: var(--gris); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+    .a-ok { color: var(--vert-clair); font-weight: 500; }
+    .a-attention { color: var(--rouge); font-weight: 500; }
+    .a-petit-btn { border: 1px solid var(--vert); background: #fff; color: var(--vert); border-radius: 999px; padding: .3em .9em; cursor: pointer; font: inherit; font-size: .85rem; }
+    .a-petit-btn:hover { background: var(--vert); color: #fff; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main class="admin">
+
+  <section id="ecran-connexion" class="a-carte a-connexion">
+    <p class="surtitre">Éloria</p>
+    <h1>Calendrier</h1>
+    <form id="form-connexion">
+      <input id="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+      <button class="btn btn-plein" type="submit">Ouvrir</button>
+    </form>
+    <p id="statut-connexion" class="a-statut erreur"></p>
+  </section>
+
+  <section id="ecran-calendrier" hidden>
+    <div class="a-barre">
+      <div>
+        <p class="surtitre">Éloria</p>
+        <h1>Mon calendrier</h1>
+      </div>
+      <button id="deconnexion" class="a-petit-btn" type="button">Se déconnecter</button>
+    </div>
+
+    <div class="a-carte">
+      <div class="a-barre">
+        <p class="a-aide" style="margin:0">Cliquez sur un jour pour le <strong>bloquer</strong> ou le <strong>débloquer</strong>.<br>
+          Pour une période : activez « Période », puis cliquez sur le premier et le dernier jour.<br>
+          Tout est enregistré immédiatement et visible tout de suite sur le site.</p>
+        <div class="a-nav-mois">
+          <label class="a-petit-btn" style="cursor:pointer"><input id="mode-periode" type="checkbox" style="vertical-align:-1px"> Période</label>
+          <button id="precedent" type="button" aria-label="Mois précédents">‹</button>
+          <button id="suivant" type="button" aria-label="Mois suivants">›</button>
+        </div>
+      </div>
+      <div id="mois" class="a-mois-grille"></div>
+      <div class="a-legende">
+        <span><i></i>Disponible</span>
+        <span><i style="background:var(--rouge);border-color:var(--rouge)"></i>Bloqué (indisponible sur le site)</span>
+        <span><i style="background:#fff;position:relative"></i><span style="color:var(--or)">●</span> Réservation payée en ligne</span>
+      </div>
+      <p id="statut" class="a-statut"></p>
+    </div>
+
+    <div class="a-carte">
+      <h3 style="margin-top:0">Réservations payées en ligne</h3>
+      <p class="a-aide">Un paiement ne bloque rien tout seul : vérifiez ici que les dates payées sont bien bloquées.
+        Le détail complet (téléphone, message…) est dans Stripe → Paiements → « Métadonnées ».</p>
+      <div id="reservations"></div>
+    </div>
+  </section>
+
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const NOMS_JOURS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
+  const NB_MOIS = 3;
+  let motDePasse = "";
+  let bloques = new Set();     // jours bloqués "AAAA-MM-JJ"
+  let payes = new Map();       // jour -> nom du client
+  let reservations = [];
+  let debutMois = new Date(); debutMois.setDate(1);
+  let ancre = null;            // premier jour d'une sélection avec Maj
+  let envoi = Promise.resolve();
+
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const aujourdHui = iso(new Date());
+  const jourSuivant = (j) => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDate() + 1); return iso(d); };
+  const joursEntre = (a, b) => { if (a > b) [a, b] = [b, a]; const l = []; for (let j = a; j <= b; j = jourSuivant(j)) l.push(j); return l; };
+  const lisible = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+  const memo = {
+    lire() { try { return sessionStorage.getItem("mn-admin") || ""; } catch { return ""; } },
+    ecrire(v) { try { v ? sessionStorage.setItem("mn-admin", v) : sessionStorage.removeItem("mn-admin"); } catch {} },
+  };
+
+  function statut(texte, erreur = false) { const s = $("statut"); s.textContent = texte; s.classList.toggle("erreur", erreur); }
+
+  async function api(methode, corps) {
+    const r = await fetch("/api/admin", {
+      method: methode,
+      headers: { "Content-Type": "application/json", "x-mot-de-passe": motDePasse },
+      body: corps ? JSON.stringify(corps) : undefined,
+      cache: "no-store",
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.erreur || "Erreur " + r.status), { status: r.status });
+    return data;
+  }
+
+  async function connexion(mdp) {
+    motDePasse = mdp;
+    const data = await api("GET");
+    memo.ecrire(mdp);
+    bloques = new Set(data.bloquees.flatMap((p) => joursEntre(p.debut, p.fin)));
+    reservations = data.reservations.sort((a, b) => a.debut.localeCompare(b.debut));
+    payes = new Map();
+    for (const r of reservations) for (const j of joursEntre(r.debut, r.fin)) payes.set(j, r.nom);
+    $("ecran-connexion").hidden = true;
+    $("ecran-calendrier").hidden = false;
+    dessiner();
+  }
+
+  function enregistrer() {
+    const jours = [...bloques].filter((j) => j >= aujourdHui);
+    statut("Enregistrement…");
+    envoi = envoi.then(() => api("POST", { jours }))
+      .then(() => statut("✓ Enregistré — " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })))
+      .catch((e) => statut("⚠️ " + e.message + " Rechargez la page.", true));
+  }
+
+  function basculer(jour, avecMaj) {
+    if (jour < aujourdHui) return;
+    if (avecMaj && ancre) {
+      const plage = joursEntre(ancre, jour);
+      const bloquer = !bloques.has(ancre) || plage.some((j) => !bloques.has(j));
+      plage.forEach((j) => bloquer ? bloques.add(j) : bloques.delete(j));
+      ancre = null;
+    } else if (avecMaj) {
+      ancre = jour;
+      dessiner();
+      statut("Cliquez maintenant sur le dernier jour de la période.");
+      return;
+    } else {
+      bloques.has(jour) ? bloques.delete(jour) : bloques.add(jour);
+      ancre = null;
+    }
+    dessiner();
+    enregistrer();
+  }
+
+  function dessiner() {
+    const conteneur = $("mois");
+    conteneur.innerHTML = "";
+    for (let m = 0; m < NB_MOIS; m++) {
+      const premier = new Date(debutMois.getFullYear(), debutMois.getMonth() + m, 1);
+      const bloc = document.createElement("div");
+      bloc.className = "a-mois";
+      bloc.innerHTML = `<h3>${premier.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</h3>`;
+      const grille = document.createElement("div");
+      grille.className = "a-jours";
+      NOMS_JOURS.forEach((n) => { const e = document.createElement("div"); e.className = "a-entete"; e.textContent = n; grille.append(e); });
+      for (let v = 0; v < (premier.getDay() + 6) % 7; v++) grille.append(document.createElement("div"));
+      const nbJours = new Date(premier.getFullYear(), premier.getMonth() + 1, 0).getDate();
+      for (let d = 1; d <= nbJours; d++) {
+        const j = iso(new Date(premier.getFullYear(), premier.getMonth(), d));
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "a-jour";
+        b.textContent = d;
+        if (bloques.has(j)) b.classList.add("a-bloque");
+        if (j < aujourdHui) b.classList.add("a-passe");
+        if (payes.has(j)) { b.classList.add("a-paye"); b.title = "Payé en ligne : " + payes.get(j); }
+        if (ancre === j) b.classList.add("a-selection");
+        b.addEventListener("click", (e) => basculer(j, e.shiftKey || $("mode-periode").checked));
+        grille.append(b);
+      }
+      bloc.append(grille);
+      conteneur.append(bloc);
+    }
+    dessinerReservations();
+  }
+
+  function dessinerReservations() {
+    const zone = $("reservations");
+    if (!reservations.length) { zone.innerHTML = '<p class="a-aide">Aucune réservation payée à venir.</p>'; return; }
+    const t = document.createElement("table");
+    t.innerHTML = "<tr><th>Client</th><th>Dates</th><th>Pers.</th><th>Calendrier</th><th></th></tr>";
+    for (const r of reservations) {
+      const jours = joursEntre(r.debut, r.fin);
+      const toutBloque = jours.every((j) => bloques.has(j));
+      const tr = document.createElement("tr");
+      const td = (texte, classe) => { const c = document.createElement("td"); c.textContent = texte; if (classe) c.className = classe; tr.append(c); return c; };
+      td(r.nom || "—");
+      td(`${lisible(r.debut)} → ${lisible(r.fin)}`);
+      td(r.personnes || "—");
+      td(toutBloque ? "✓ Bloqué" : "⚠️ Pas bloqué", toutBloque ? "a-ok" : "a-attention");
+      const action = td("");
+      if (!toutBloque) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "a-petit-btn"; b.textContent = "Bloquer ces dates";
+        b.addEventListener("click", () => { jours.forEach((j) => { if (j >= aujourdHui) bloques.add(j); }); dessiner(); enregistrer(); });
+        action.append(b);
+      }
+      t.append(tr);
+    }
+    zone.innerHTML = "";
+    zone.append(t);
+  }
+
+  $("form-connexion").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("statut-connexion").textContent = "";
+    try { await connexion($("mdp").value); }
+    catch (err) { $("statut-connexion").textContent = err.message; }
+  });
+  $("deconnexion").addEventListener("click", () => { memo.ecrire(""); location.reload(); });
+  $("precedent").addEventListener("click", () => { debutMois = new Date(debutMois.getFullYear(), debutMois.getMonth() - NB_MOIS, 1); dessiner(); });
+  $("suivant").addEventListener("click", () => { debutMois = new Date(debutMois.getFullYear(), debutMois.getMonth() + NB_MOIS, 1); dessiner(); });
+
+  const enregistre = memo.lire();
+  if (enregistre) connexion(enregistre).catch(() => memo.ecrire(""));
+})();
+</script>
+</body>
+</html>

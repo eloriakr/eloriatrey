@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Contrat de location — Éloria (usage interne)</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--creme); }
+    .outil { max-width: 1200px; margin: 0 auto; padding: 2rem 4vw 4rem; display: grid; grid-template-columns: 360px 1fr; gap: 2rem; align-items: start; }
+    @media (max-width: 960px) { .outil { grid-template-columns: 1fr; } }
+    .saisie { background: #fff; border-radius: var(--rayon); padding: 1.5rem; position: sticky; top: 1rem; display: flex; flex-direction: column; gap: .8rem; }
+    .saisie h1 { font-size: 1.6rem; color: var(--vert); margin: 0; }
+    .saisie p.aide { font-size: .82rem; color: var(--gris); margin: 0; }
+    .saisie label { display: flex; flex-direction: column; font-size: .8rem; color: var(--gris); gap: .25rem; }
+    .saisie input, .saisie select, .saisie textarea { font: inherit; font-size: .9rem; padding: .55rem .7rem; border: 1px solid var(--sable); border-radius: 6px; color: var(--texte); }
+    .saisie .ligne { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .saisie .btn-plein { margin-top: .4rem; }
+    .saisie .btn-small { text-align: center; }
+    .contrat { background: #fff; border-radius: var(--rayon); padding: 3rem 3.2rem; font-size: .92rem; line-height: 1.6; color: #222; }
+    .contrat h2 { text-align: center; font-size: 1.9rem; margin: 0 0 .2rem; }
+    .contrat .sous { text-align: center; color: var(--gris); margin: 0 0 2rem; }
+    .contrat h3 { font-family: var(--sans); font-size: .95rem; text-transform: uppercase; letter-spacing: .05em; color: var(--vert); margin: 1.6rem 0 .4rem; }
+    .contrat p { margin: .3rem 0; }
+    .contrat table { width: 100%; border-collapse: collapse; margin: .5rem 0; }
+    .contrat td { border: 1px solid #ddd; padding: .45rem .7rem; vertical-align: top; }
+    .contrat td:first-child { width: 42%; color: #555; }
+    .contrat .vide { color: #b54a3c; }
+    .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; }
+    .signatures div { border: 1px solid #ddd; border-radius: 6px; padding: 1rem; min-height: 130px; font-size: .85rem; }
+    @media print {
+      @page { margin: 14mm; }
+      body { background: #fff; }
+      .saisie, .whatsapp, .cookies, .nav-outil { display: none !important; }
+      .outil { display: block; padding: 0; }
+      .contrat { padding: 0; border-radius: 0; font-size: 10.5pt; }
+      .contrat .vide { color: inherit; }
+      h3 { break-after: avoid; }
+      .signatures { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<p class="nav-outil" style="text-align:center;padding:1rem 0 0;margin:0;font-size:.85rem;color:var(--gris)">
+  Page privée pour le propriétaire — elle n'est pas visible dans le menu du site ni sur Google.
+</p>
+<div class="outil">
+  <form class="saisie" id="saisie" onsubmit="return false">
+    <h1>Contrat de location</h1>
+    <p class="aide">Remplissez avec les infos de la réservation (dans Stripe → le paiement → « Métadonnées »). Le contrat se met à jour à droite.</p>
+
+    <label>Langue du contrat
+      <select id="langue"><option value="fr">Français</option><option value="en">Anglais (client étranger)</option></select>
+      <small style="font-size:.75rem">Dans Stripe, la métadonnée « langue: en » indique un client qui a réservé sur la version anglaise.</small>
+    </label>
+    <label>Nom et prénom du locataire <input id="nom"></label>
+    <label>Adresse du locataire <input id="adresse" placeholder="N°, rue, code postal, ville"></label>
+    <div class="ligne">
+      <label>E-mail <input id="email" type="email"></label>
+      <label>Téléphone <input id="tel"></label>
+    </div>
+    <div class="ligne">
+      <label>Date d'arrivée <input id="arrivee" type="date"></label>
+      <label>Date de départ <input id="depart" type="date"></label>
+    </div>
+    <div class="ligne">
+      <label>Personnes <input id="personnes" type="number" min="1" value="10"></label>
+      <label>Montant payé (€) <input id="montant" type="number" min="0" step="1"></label>
+    </div>
+    <label>Type d'événement (facultatif) <input id="nature" placeholder="Anniversaire, EVJF, séjour en famille…"></label>
+    <label class="case" style="flex-direction:row;gap:.5rem;align-items:center"><input type="checkbox" id="decoration"> Décoration incluse demandée</label>
+
+    <label>Adresse de la maison <input id="adresseMaison" placeholder="Adresse complète, 94100 Saint-Maur-des-Fossés"></label>
+    <label>Représentant de VELORA <input id="representant" value="Emmanuel Seya"></label>
+
+    <button type="button" class="btn btn-plein" id="imprimer">Enregistrer en PDF / Imprimer</button>
+    <a class="btn btn-small" id="mail" href="#">✉ Préparer l'e-mail au client</a>
+    <p class="aide">Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF », puis joignez ce PDF à l'e-mail.</p>
+  </form>
+
+  <article class="contrat" id="contrat"></article>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const champs = ["langue","decoration","nom","adresse","email","tel","arrivee","depart","personnes","montant","nature","adresseMaison","representant"];
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const v = (id, defaut = "…………………………") => $(id).value.trim() ? esc($(id).value.trim()) : `<span class="vide">${defaut}</span>`;
+  const dateFR = (s) => s ? new Date(s + "T00:00:00Z").toLocaleDateString("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }) : null;
+  const euros = (n) => Number(n).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+
+  // L'adresse de la maison et le représentant sont mémorisés sur cet ordinateur
+  try { ["adresseMaison","representant"].forEach((k) => { const x = localStorage.getItem("contrat-" + k); if (x) $(k).value = x; }); } catch {}
+
+  function nuits() {
+    const a = $("arrivee").value, d = $("depart").value;
+    return a && d ? Math.round((new Date(d) - new Date(a)) / 86400000) : 0;
+  }
+  function formule(n) {
+    return n === 1 ? "Formule 24 heures (400 €)" : n === 2 ? "Formule 48 heures (700 €)" : n >= 3 ? `Formule sur mesure : ${n} nuits × 300 € = ${euros(n * 300)}` : null;
+  }
+
+  // ---------- Version anglaise du contrat ----------
+  const dateEN = (s) => s ? new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }) : null;
+  const eurosEN = (n) => Number(n).toLocaleString("en-GB", { style: "currency", currency: "EUR" });
+  function rendreEN(n, pers, caution) {
+    const vide = '<span class="vide">…………</span>';
+    const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const montant = $("montant").value ? eurosEN($("montant").value) : '<span class="vide">€………</span>';
+    const pack = n === 1 ? "24-hour package (€400)" : n === 2 ? "48-hour package (€700)" : n >= 3 ? `Tailor-made package: ${n} nights × €300 = ${eurosEN(n * 300)}` : null;
+    $("contrat").innerHTML = `
+      <h2>Holiday Rental Agreement</h2>
+      <p class="sous">Éloria · Saint-Maur-des-Fossés (94), France</p>
+
+      <h3>1. The parties</h3>
+      <p><strong>The landlord:</strong> VELORA, SASU (French simplified joint-stock company) with share capital of €1,000, SIREN 942 451 154,
+      registered office 6 avenue Simone, 91800 Brunoy, France, operating the Éloria brand, represented by ${v("representant")}.
+      Contact: eloria.conciergerie94@gmail.com — +33 7 57 81 86 55.</p>
+      <p><strong>The guest:</strong> ${v("nom")}, residing at ${v("adresse")}.
+      Email: ${v("email")} — Phone: ${v("tel")}.</p>
+
+      <h3>2. The property</h3>
+      <p>Detached house located at ${v("adresseMaison", "[address of the house]")}, comprising 3 bedrooms (sleeps 6), a living room, a dining area, an equipped kitchen, a bathroom, a separate toilet, a garden, a terrace, a private courtyard for 2 cars and a heated private pool. The house has Wi-Fi and air conditioning.
+      Bed linen and towels are provided.
+      The property is let furnished, as a holiday rental.</p>
+
+      <h3>3. Rental period</h3>
+      <table>
+        <tr><td>Arrival</td><td>${dateEN($("arrivee").value) ? esc(dateEN($("arrivee").value)) + ", keys handed over at 11 am" : vide}</td></tr>
+        <tr><td>Departure</td><td>${dateEN($("depart").value) ? esc(dateEN($("depart").value)) + ", check-out by 11 am at the latest" : vide}</td></tr>
+        <tr><td>Package</td><td>${pack ? esc(pack) : vide}</td></tr>
+        ${$("nature").value.trim() ? `<tr><td>Type of event</td><td>${esc($("nature").value.trim())}</td></tr>` : ""}
+      </table>
+      <p>The rental may not continue beyond the departure date and time without the landlord's written consent.</p>
+
+      <h3>4. Number of guests</h3>
+      <p>The rental is granted for <strong>${pers || '<span class="vide">…</span>'} guest(s)</strong>. Prices apply to a maximum of 30 people
+      during the day; above that, a €200 deposit is required. The house sleeps 6 people overnight.
+      The number of people present must not exceed the number stated above.</p>
+
+      <h3>5. Price and payment</h3>
+      <table>
+        <tr><td>Total amount paid</td><td><strong>${montant}</strong>${caution ? ` (including a deposit of ${eurosEN(caution)})` : ""}</td></tr>
+        <tr><td>Payment method</td><td>Full payment online by card (Stripe), at the time of booking</td></tr>
+        <tr><td>Included in the price</td><td>Final cleaning, bed linen and towels, breakage insurance${$("decoration").checked ? ", event decoration" : ""}</td></tr>
+      </table>
+
+      <h3>6. Deposit</h3>
+      <p>${caution
+        ? `As the group exceeds 30 people, a €200 deposit was paid with the booking. It will be refunded within 7 days after check-out if no damage or breach of this agreement is found.`
+        : `No deposit is required for this rental (group of 30 people or fewer).`}</p>
+
+      <h3>7. Breakage insurance</h3>
+      <p>Insurance covering breakage and accidental damage is included in the price, within the limits and conditions of the insurance policy.
+      Deliberate damage or damage resulting from failure to follow the house rules may remain the guest's responsibility.</p>
+
+      <h3>8. Cancellation</h3>
+      <p>The guest may cancel and receive a full refund of the amounts paid up to 14 days before the arrival date, by email to
+      eloria.conciergerie94@gmail.com. After that, the amount paid is retained by the landlord.</p>
+
+      <h3>9. Guest's obligations</h3>
+      <p>Parties are allowed all night. The guest agrees to respect the neighbours, the furniture and the equipment provided,
+      and to return the house in the condition in which it was found. Pets are welcome, under their owner's responsibility.
+      The guest is liable for any damage occurring during the rental, subject to the breakage insurance mentioned above.</p>
+
+      <h3>10. Swimming pool</h3>
+      <p>Swimming is at the sole responsibility of the guest and the people present. Children must be supervised by an adult at all times.
+      The landlord accepts no liability for any accident resulting from improper use of the pool.</p>
+
+      <h3>11. Disputes</h3>
+      <p>In the event of a dispute, an amicable solution will be sought first. Failing that, consumers may use a consumer mediator
+      free of charge: Adrien Thomas. French law applies. This agreement is a translation; in case of any discrepancy, the French version prevails.</p>
+
+      <p style="margin-top:1.5rem">The guest acknowledges having read the rental terms published on the Éloria website, which were accepted when booking.</p>
+      <p>Made in two copies, on ${today}.</p>
+
+      <div class="signatures">
+        <div><strong>The landlord</strong><br>VELORA — ${v("representant")}<br><em>Signature</em></div>
+        <div><strong>The guest</strong><br>${v("nom")}<br><em>Write "Read and approved" and sign</em></div>
+      </div>`;
+
+    const sujet = `Your rental agreement — Éloria${$("arrivee").value ? " — " + dateEN($("arrivee").value) : ""}`;
+    const corps =
+`Hello ${$("nom").value.trim()},
+
+Thank you for booking Éloria.
+
+Please find attached your rental agreement. Kindly return it to us signed, with the words "Read and approved".
+
+Your stay:
+- Arrival: ${dateEN($("arrivee").value) || "…"}, keys handed over at 11 am
+- Departure: ${dateEN($("depart").value) || "…"}, at 11 am
+- Address: ${$("adresseMaison").value.trim() || "…"}
+
+If you have any questions, you can reach us at +33 7 57 81 86 55 (phone or WhatsApp).
+
+See you soon,
+Éloria`;
+    $("mail").href = `mailto:${encodeURIComponent($("email").value.trim())}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+  }
+
+  function rendre() {
+    const n = nuits();
+    const pers = parseInt($("personnes").value, 10) || 0;
+    const caution = pers > 30 ? 200 : 0;
+    if ($("langue").value === "en") return rendreEN(n, pers, caution);
+    const aujourdHui = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    const montant = $("montant").value ? euros($("montant").value) : `<span class="vide">……… €</span>`;
+
+    $("contrat").innerHTML = `
+      <h2>Contrat de location saisonnière</h2>
+      <p class="sous">Éloria · Saint-Maur-des-Fossés (94)</p>
+
+      <h3>1. Les parties</h3>
+      <p><strong>Le bailleur :</strong> VELORA, SASU au capital de 1 000 €, SIREN 942 451 154, siège social 6 avenue Simone, 91800 Brunoy,
+      exploitant la marque Éloria, représentée par ${v("representant")}. Contact : eloria.conciergerie94@gmail.com — 07 57 81 86 55.</p>
+      <p><strong>Le locataire :</strong> ${v("nom")}, demeurant ${v("adresse")}.
+      E-mail : ${v("email")} — Téléphone : ${v("tel")}.</p>
+
+      <h3>2. Le logement</h3>
+      <p>Maison individuelle située ${v("adresseMaison", "[adresse de la maison]")}, comprenant 3 chambres (6 couchages), un salon, une salle à manger, une cuisine équipée, une salle de bain, des toilettes séparées, un jardin, une terrasse, une cour privée pour 2 voitures et une piscine privée chauffée. Le logement est équipé du Wi-Fi et de la climatisation.
+      Le linge de lit et les serviettes sont fournis. Le logement est loué meublé, à titre de location saisonnière.</p>
+
+      <h3>3. Durée de la location</h3>
+      <table>
+        <tr><td>Arrivée</td><td>${dateFR($("arrivee").value) ? esc(dateFR($("arrivee").value)) + ", remise des clés à 11 h" : '<span class="vide">…………</span>'}</td></tr>
+        <tr><td>Départ</td><td>${dateFR($("depart").value) ? esc(dateFR($("depart").value)) + ", départ au plus tard à 11 h" : '<span class="vide">…………</span>'}</td></tr>
+        <tr><td>Formule</td><td>${formule(n) ? esc(formule(n)) : '<span class="vide">…………</span>'}</td></tr>
+        ${$("nature").value.trim() ? `<tr><td>Type d'événement</td><td>${esc($("nature").value.trim())}</td></tr>` : ""}
+      </table>
+      <p>La location ne pourra en aucun cas se poursuivre au-delà de la date et de l'heure de départ sans l'accord écrit du bailleur.</p>
+
+      <h3>4. Nombre de personnes</h3>
+      <p>La location est consentie pour <strong>${pers || '<span class="vide">…</span>'} personne(s)</strong>. Le tarif s'entend pour 30 personnes
+      maximum en journée ; au-delà, une caution de 200 € est demandée. La maison permet l'hébergement de 6 personnes pour la nuit.
+      Le nombre de personnes présentes ne doit pas excéder celui indiqué ci-dessus.</p>
+
+      <h3>5. Prix et paiement</h3>
+      <table>
+        <tr><td>Montant total réglé</td><td><strong>${montant}</strong>${caution ? ` (dont caution de ${euros(caution)})` : ""}</td></tr>
+        <tr><td>Mode de paiement</td><td>Paiement intégral en ligne par carte bancaire (Stripe), à la réservation</td></tr>
+        <tr><td>Inclus dans le prix</td><td>Ménage de fin de séjour, linge de lit et serviettes, assurance casse${$("decoration").checked ? ", décoration de l'événement" : ""}</td></tr>
+      </table>
+
+      <h3>6. Caution</h3>
+      <p>${caution
+        ? `Le groupe dépassant 30 personnes, une caution de 200 € a été réglée avec la réservation. Elle sera remboursée dans les 7 jours suivant le départ si aucun dégât ni manquement au présent contrat n'est constaté.`
+        : `Aucune caution n'est demandée pour cette location (groupe de 30 personnes ou moins).`}</p>
+
+      <h3>7. Assurance casse</h3>
+      <p>Une assurance couvrant la casse et les dommages accidentels est incluse dans le prix, dans les limites et conditions du contrat d'assurance.
+      Les dommages volontaires ou résultant d'un non-respect des règles d'usage des lieux peuvent rester à la charge du locataire.</p>
+
+      <h3>8. Annulation</h3>
+      <p>Le locataire peut annuler et obtenir le remboursement intégral des sommes versées jusqu'à 14 jours avant la date d'arrivée,
+      par e-mail à eloria.conciergerie94@gmail.com. Au-delà de ce délai, le montant versé reste acquis au bailleur.</p>
+
+      <h3>9. Obligations du locataire</h3>
+      <p>Les fêtes sont autorisées toute la nuit. Le locataire s'engage à respecter le voisinage, le mobilier et les équipements mis à disposition,
+      et à restituer la maison dans l'état où il l'a trouvée. Les animaux sont acceptés, sous la responsabilité de leur propriétaire.
+      Le locataire répond des dégradations survenues pendant la location, sous réserve de l'assurance casse mentionnée ci-dessus.</p>
+
+      <h3>10. Piscine</h3>
+      <p>La baignade se fait sous la seule responsabilité du locataire et des personnes présentes. Les enfants doivent être surveillés en permanence
+      par un adulte. Le bailleur décline toute responsabilité en cas d'accident lié à un usage non conforme de la piscine.</p>
+
+      <h3>11. Litiges</h3>
+      <p>En cas de litige, une solution amiable sera recherchée en priorité. À défaut, le locataire consommateur peut recourir gratuitement
+      à un médiateur de la consommation : Adrien Thomas. Le droit français est applicable.</p>
+
+      <p style="margin-top:1.5rem">Le locataire reconnaît avoir pris connaissance des conditions de location publiées sur le site d'Éloria, qu'il a acceptées lors de sa réservation.</p>
+      <p>Fait en deux exemplaires, le ${aujourdHui}.</p>
+
+      <div class="signatures">
+        <div><strong>Le bailleur</strong><br>VELORA — ${v("representant")}<br><em>Signature</em></div>
+        <div><strong>Le locataire</strong><br>${v("nom")}<br><em>Mention « Lu et approuvé » et signature</em></div>
+      </div>`;
+
+    // Lien e-mail pré-rempli (le PDF est à joindre à la main)
+    const prenom = $("nom").value.trim();
+    const sujet = `Votre contrat de location — Éloria${$("arrivee").value ? " — " + dateFR($("arrivee").value) : ""}`;
+    const corps =
+`Bonjour ${prenom},
+
+Merci pour votre réservation à Éloria.
+
+Vous trouverez ci-joint votre contrat de location. Merci de nous le renvoyer signé, avec la mention « Lu et approuvé ».
+
+Rappel de votre séjour :
+- Arrivée : ${dateFR($("arrivee").value) || "…"}, remise des clés à 11 h
+- Départ : ${dateFR($("depart").value) || "…"}, à 11 h
+- Adresse : ${$("adresseMaison").value.trim() || "…"}
+
+Pour toute question, vous pouvez nous joindre au 07 57 81 86 55 (téléphone ou WhatsApp).
+
+À très bientôt,
+Éloria`;
+    $("mail").href = `mailto:${encodeURIComponent($("email").value.trim())}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+  }
+
+  champs.forEach((k) => $(k).addEventListener(k === "decoration" || k === "langue" ? "change" : "input", () => {
+    if (k === "adresseMaison" || k === "representant") { try { localStorage.setItem("contrat-" + k, $(k).value); } catch {} }
+    rendre();
+  }));
+  $("imprimer").addEventListener("click", () => {
+    const ancien = document.title;
+    if ($("nom").value.trim()) document.title = ($("langue").value === "en" ? "Rental agreement Éloria - " : "Contrat Éloria - ") + $("nom").value.trim();
+    window.print();
+    document.title = ancien;
+  });
+  rendre();
+})();
+</script>
+</body>
+</html>

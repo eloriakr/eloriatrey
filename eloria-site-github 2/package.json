@@ -1,0 +1,11 @@
+{
+  "name": "eloria",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "stripe": "^17.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
